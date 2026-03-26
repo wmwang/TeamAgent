@@ -3,8 +3,8 @@
 ## 三分鐘上手
 
 1. 從內部來源 clone 這個 repo
-2. 執行 `./install.sh --preset developer`
-3. 打開 Claude 的安裝目錄，確認有 `TEAMAGENT.md`
+2. 執行 `./install.sh --preset developer`（使用 Claude）或 `./install.sh --agent cline --preset developer`（使用 Cline）
+3. 打開 agent 的安裝目錄，確認有 `TEAMAGENT.md`
 4. 先從 `/plan`、`/build`、`/review` 三個 command 開始
 
 ## 建議第一週用法

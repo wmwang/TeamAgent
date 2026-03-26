@@ -1,16 +1,29 @@
 $ErrorActionPreference = "Stop"
 
-$DefaultTarget = Join-Path $HOME ".claude"
-$TargetDir = $DefaultTarget
+$AvailableAgents = @("claude", "cline")
+$Agent = "claude"
+$TargetDir = ""
 $NonInteractive = $false
 $DryRun = $false
 
+function Get-DefaultTargetForAgent {
+  param([string]$AgentName)
+  switch ($AgentName) {
+    "claude" { return Join-Path $HOME ".claude" }
+    "cline"  { return Join-Path $HOME ".cline" }
+    default  { throw "Unknown agent: $AgentName" }
+  }
+}
+
 function Show-Usage {
   Write-Output "Usage:"
-  Write-Output "  .\uninstall.ps1 [-Target PATH] [-Yes] [-DryRun]"
+  Write-Output "  .\uninstall.ps1 [-Agent NAME] [-Target PATH] [-Yes] [-DryRun]"
   Write-Output ""
   Write-Output "Options:"
-  Write-Output "  -Target PATH   Claude directory to clean. Default: $HOME\.claude"
+  Write-Output "  -Agent NAME    Target agent. Available: claude, cline. Default: claude"
+  Write-Output "  -Target PATH   Agent directory to clean. Default varies by agent:"
+  Write-Output "                   claude: $HOME\.claude"
+  Write-Output "                   cline:  $HOME\.cline"
   Write-Output "  -Yes           Non-interactive mode"
   Write-Output "  -DryRun        Print planned removals without deleting files"
   Write-Output "  -Help          Show this message"
@@ -64,6 +77,13 @@ function Remove-DirIfEmpty {
 
 for ($i = 0; $i -lt $args.Count; $i++) {
   switch ($args[$i]) {
+    "-Agent" {
+      $i++
+      if ($AvailableAgents -notcontains $args[$i]) {
+        throw "Unknown agent: $($args[$i]). Available: $($AvailableAgents -join ', ')"
+      }
+      $Agent = $args[$i]
+    }
     "-Target" {
       $i++
       $TargetDir = $args[$i]
@@ -82,6 +102,10 @@ for ($i = 0; $i -lt $args.Count; $i++) {
       throw "Unknown option: $($args[$i])"
     }
   }
+}
+
+if ([string]::IsNullOrWhiteSpace($TargetDir)) {
+  $TargetDir = Get-DefaultTargetForAgent $Agent
 }
 
 if (-not (Test-Path $TargetDir)) {
