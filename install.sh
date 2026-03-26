@@ -3,11 +3,12 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEFAULT_TARGET="${HOME}/.claude"
 AVAILABLE_PACKS=("core" "dev" "ops" "docs")
+AVAILABLE_AGENTS=("claude" "cline")
 VERSION="$(cat "${SCRIPT_DIR}/VERSION")"
 SELECTED_PACKS=()
-TARGET_DIR="${DEFAULT_TARGET}"
+AGENT="claude"
+TARGET_DIR=""
 NON_INTERACTIVE=0
 DRY_RUN=0
 FORCE_OVERWRITE=0
@@ -16,10 +17,13 @@ PRESET=""
 usage() {
   cat <<'EOF'
 Usage:
-  ./install.sh [--target PATH] [--packs core,dev,...] [--preset NAME] [--yes]
+  ./install.sh [--agent NAME] [--target PATH] [--packs core,dev,...] [--preset NAME] [--yes]
 
 Options:
-  --target PATH   Install into a Claude directory. Default: $HOME/.claude
+  --agent NAME    Target agent. Available: claude, cline. Default: claude
+  --target PATH   Install into an agent directory. Default varies by agent:
+                    claude: $HOME/.claude
+                    cline:  $HOME/.cline
   --packs LIST    Comma-separated packs. Available: core,dev,ops,docs
   --preset NAME   Named pack preset. Available: developer, ops, full
   --list-packs    Show available packs and presets
@@ -49,11 +53,34 @@ EOF
 {
   "name": "TeamAgent",
   "version": "${VERSION}",
+  "agent": "${AGENT}",
   "target": "${TARGET_DIR}",
   "preset": "${PRESET}",
   "packs": "${joined_packs}"
 }
 EOF
+}
+
+is_valid_agent() {
+  local agent="$1"
+  for candidate in "${AVAILABLE_AGENTS[@]}"; do
+    if [[ "${candidate}" == "${agent}" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+default_target_for_agent() {
+  local agent="$1"
+  case "${agent}" in
+    claude)
+      echo "${HOME}/.claude"
+      ;;
+    cline)
+      echo "${HOME}/.cline"
+      ;;
+  esac
 }
 
 is_valid_pack() {
@@ -191,6 +218,14 @@ copy_manifest_files() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --agent)
+      if ! is_valid_agent "$2"; then
+        echo "Unknown agent: $2. Available: ${AVAILABLE_AGENTS[*]}" >&2
+        exit 1
+      fi
+      AGENT="$2"
+      shift 2
+      ;;
     --target)
       TARGET_DIR="$2"
       shift 2
@@ -243,9 +278,14 @@ if [[ ${#SELECTED_PACKS[@]} -eq 0 ]]; then
   fi
 fi
 
+if [[ -z "${TARGET_DIR}" ]]; then
+  TARGET_DIR="$(default_target_for_agent "${AGENT}")"
+fi
+
 mkdir -p "${TARGET_DIR}"
 
-echo "Installing TeamAgent for Claude"
+AGENT_DISPLAY="$(echo "${AGENT}" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
+echo "Installing TeamAgent for ${AGENT_DISPLAY}"
 echo "Version: ${VERSION}"
 echo "Target: ${TARGET_DIR}"
 echo "Packs: ${SELECTED_PACKS[*]}"

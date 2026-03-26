@@ -2,18 +2,34 @@
 
 set -euo pipefail
 
-DEFAULT_TARGET="${HOME}/.claude"
-TARGET_DIR="${DEFAULT_TARGET}"
+AVAILABLE_AGENTS=("claude" "cline")
+AGENT="claude"
+TARGET_DIR=""
 NON_INTERACTIVE=0
 DRY_RUN=0
+
+default_target_for_agent() {
+  local agent="$1"
+  case "${agent}" in
+    claude)
+      echo "${HOME}/.claude"
+      ;;
+    cline)
+      echo "${HOME}/.cline"
+      ;;
+  esac
+}
 
 usage() {
   cat <<'EOF'
 Usage:
-  ./uninstall.sh [--target PATH] [--yes] [--dry-run]
+  ./uninstall.sh [--agent NAME] [--target PATH] [--yes] [--dry-run]
 
 Options:
-  --target PATH   Claude directory to clean. Default: $HOME/.claude
+  --agent NAME    Target agent. Available: claude, cline. Default: claude
+  --target PATH   Agent directory to clean. Default varies by agent:
+                    claude: $HOME/.claude
+                    cline:  $HOME/.cline
   --yes           Non-interactive mode
   --dry-run       Print planned removals without deleting files
   --help          Show this message
@@ -73,6 +89,21 @@ remove_dir_if_empty() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --agent)
+      AGENT="$2"
+      agent_found=0
+      for candidate in "${AVAILABLE_AGENTS[@]}"; do
+        if [[ "${candidate}" == "${AGENT}" ]]; then
+          agent_found=1
+          break
+        fi
+      done
+      if [[ "${agent_found}" -eq 0 ]]; then
+        echo "Unknown agent: ${AGENT}. Available: ${AVAILABLE_AGENTS[*]}" >&2
+        exit 1
+      fi
+      shift 2
+      ;;
     --target)
       TARGET_DIR="$2"
       shift 2
@@ -96,6 +127,10 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ -z "${TARGET_DIR}" ]]; then
+  TARGET_DIR="$(default_target_for_agent "${AGENT}")"
+fi
 
 if [[ ! -d "${TARGET_DIR}" ]]; then
   echo "Target does not exist: ${TARGET_DIR}" >&2

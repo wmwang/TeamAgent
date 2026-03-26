@@ -14,8 +14,27 @@
 
 1. 使用者從公司允許的來源取得此 repo
 2. 在本機或受控環境執行平台對應安裝器
-3. 安裝器依照所選 pack，把 `packages/` 內的內容複製到指定 Claude 目錄
+3. 安裝器依照所選 pack，把 `packages/` 內的內容複製到指定 agent 目錄
 4. 安裝後寫入版本與安裝 metadata，方便後續維護
+
+## 支援 Agent
+
+TeamAgent 目前支援以下 agent：
+
+| Agent    | 預設目標目錄（macOS / Linux） | 預設目標目錄（Windows）       |
+|----------|-------------------------------|-------------------------------|
+| `claude` | `$HOME/.claude`               | `$HOME\.claude`               |
+| `cline`  | `$HOME/.cline`                | `$HOME\.cline`                |
+
+使用 `--agent` 旗標指定要安裝的 agent（預設為 `claude`）：
+
+```bash
+./install.sh --agent cline
+```
+
+```powershell
+.\install.ps1 -Agent cline
+```
 
 ## 支援平台
 
@@ -41,26 +60,26 @@
 
 ## 預設目標
 
-預設會安裝到：
+預設 agent 為 `claude`，預設目標目錄為：
 
 ```bash
 $HOME/.claude
 ```
 
-Windows 預設同樣會解析到使用者家目錄下的 `.claude`：
+若改用 `cline`，預設目標目錄為：
 
-```powershell
-$HOME\.claude
+```bash
+$HOME/.cline
 ```
 
 如公司有標準路徑，可在 rollout 時統一指定：
 
 ```bash
-./install.sh --target /path/to/company-standard-claude-dir
+./install.sh --agent cline --target /path/to/company-standard-cline-dir
 ```
 
 ```powershell
-.\install.ps1 -Target "C:\path\to\company-standard-claude-dir"
+.\install.ps1 -Agent cline -Target "C:\path\to\company-standard-cline-dir"
 ```
 
 ## 互動式安裝
@@ -122,22 +141,34 @@ $HOME\.claude
 
 適合內部 IT 或 bootstrap script：
 
+Claude：
+
 ```bash
-./install.sh --preset full --target "$HOME/.claude" --yes
+./install.sh --agent claude --preset full --target "$HOME/.claude" --yes
 ```
 
 ```powershell
-.\install.ps1 -Preset full -Target "$HOME\.claude" -Yes
+.\install.ps1 -Agent claude -Preset full -Target "$HOME\.claude" -Yes
+```
+
+Cline：
+
+```bash
+./install.sh --agent cline --preset full --target "$HOME/.cline" --yes
+```
+
+```powershell
+.\install.ps1 -Agent cline -Preset full -Target "$HOME\.cline" -Yes
 ```
 
 先預覽再正式安裝：
 
 ```bash
-./install.sh --preset ops --target "$HOME/.claude" --dry-run
+./install.sh --agent cline --preset ops --dry-run
 ```
 
 ```powershell
-.\install.ps1 -Preset ops -Target "$HOME\.claude" -DryRun
+.\install.ps1 -Agent cline -Preset ops -DryRun
 ```
 
 ## 更新方式
@@ -145,7 +176,7 @@ $HOME\.claude
 v1 先用最簡單的更新策略：
 
 1. 重新取得新版本 repo
-2. 再次執行 `install.sh`
+2. 再次執行 `install.sh`（搭配相同 `--agent` 旗標）
 
 如果未來需要更細的升級流程，再補：
 
@@ -157,7 +188,7 @@ v1 先用最簡單的更新策略：
 
 安裝完成後至少確認：
 
-1. Claude 目錄下已有 `TEAMAGENT.md`
+1. Agent 目錄下已有 `TEAMAGENT.md`
 2. `commands/` 內出現所選 pack 對應檔案
 3. `.teamagent-version` 與 `.teamagent-install.json` 已存在
 4. 使用者知道從哪份文件開始看

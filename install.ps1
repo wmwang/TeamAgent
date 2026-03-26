@@ -2,10 +2,11 @@ $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Version = (Get-Content -Raw (Join-Path $ScriptDir "VERSION")).Trim()
-$DefaultTarget = Join-Path $HOME ".claude"
 $AvailablePacks = @("core", "dev", "ops", "docs")
+$AvailableAgents = @("claude", "cline")
 $SelectedPacks = @()
-$TargetDir = $DefaultTarget
+$Agent = "claude"
+$TargetDir = ""
 $NonInteractive = $false
 $DryRun = $false
 $ForceOverwrite = $false
@@ -15,10 +16,13 @@ $ShowVersion = $false
 
 function Show-Usage {
   Write-Output "Usage:"
-  Write-Output "  .\install.ps1 [-Target PATH] [-Packs core,dev,...] [-Preset NAME] [-Yes]"
+  Write-Output "  .\install.ps1 [-Agent NAME] [-Target PATH] [-Packs core,dev,...] [-Preset NAME] [-Yes]"
   Write-Output ""
   Write-Output "Options:"
-  Write-Output "  -Target PATH    Install into a Claude directory. Default: $HOME\.claude"
+  Write-Output "  -Agent NAME     Target agent. Available: claude, cline. Default: claude"
+  Write-Output "  -Target PATH    Install into an agent directory. Default varies by agent:"
+  Write-Output "                    claude: $HOME\.claude"
+  Write-Output "                    cline:  $HOME\.cline"
   Write-Output "  -Packs LIST     Comma-separated packs. Available: core,dev,ops,docs"
   Write-Output "  -Preset NAME    Named pack preset. Available: developer, ops, full"
   Write-Output "  -ListPacks      Show available packs and presets"
@@ -27,6 +31,20 @@ function Show-Usage {
   Write-Output "  -Force          Overwrite existing files without prompting"
   Write-Output "  -Yes            Non-interactive mode"
   Write-Output "  -Help           Show this message"
+}
+
+function Test-ValidAgent {
+  param([string]$AgentName)
+  return $AvailableAgents -contains $AgentName
+}
+
+function Get-DefaultTargetForAgent {
+  param([string]$AgentName)
+  switch ($AgentName) {
+    "claude" { return Join-Path $HOME ".claude" }
+    "cline"  { return Join-Path $HOME ".cline" }
+    default  { throw "Unknown agent: $AgentName" }
+  }
 }
 
 function Test-ValidPack {
@@ -148,6 +166,7 @@ function Write-InstallMetadata {
 {
   "name": "TeamAgent",
   "version": "$Version",
+  "agent": "$Agent",
   "target": "$TargetDir",
   "preset": "$Preset",
   "packs": "$joinedPacks"
@@ -158,6 +177,13 @@ function Write-InstallMetadata {
 
 for ($i = 0; $i -lt $args.Count; $i++) {
   switch ($args[$i]) {
+    "-Agent" {
+      $i++
+      if (-not (Test-ValidAgent $args[$i])) {
+        throw "Unknown agent: $($args[$i]). Available: $($AvailableAgents -join ', ')"
+      }
+      $Agent = $args[$i]
+    }
     "-Target" {
       $i++
       $TargetDir = $args[$i]
@@ -213,9 +239,14 @@ if ($SelectedPacks.Count -eq 0) {
   }
 }
 
+if ([string]::IsNullOrWhiteSpace($TargetDir)) {
+  $TargetDir = Get-DefaultTargetForAgent $Agent
+}
+
 New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 
-Write-Output "Installing TeamAgent for Claude"
+$AgentDisplay = (Get-Culture).TextInfo.ToTitleCase($Agent)
+Write-Output "Installing TeamAgent for $AgentDisplay"
 Write-Output "Version: $Version"
 Write-Output "Target: $TargetDir"
 Write-Output "Packs: $($SelectedPacks -join ' ')"
