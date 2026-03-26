@@ -95,6 +95,28 @@
 - 原始靈感：部分工具會用 `npm`、遠端腳本、或外部 bootstrap
 - 不直接整合原因：不符合你們的離線安裝要求
 
+### hermes-agent（NousResearch）
+
+- 原始靈感：[hermes-agent](https://github.com/NousResearch/hermes-agent)
+- 評估結論：**不適合 v1 整合**
+- 詳細分析：
+
+  hermes-agent 是 NousResearch 推出的自主學習 AI agent 平台，功能完整且有特色，但與 TeamAgent v1 的核心設計原則在多個維度上存在根本性衝突：
+
+  | 衝突點 | TeamAgent v1 原則 | hermes-agent 現況 |
+  | --- | --- | --- |
+  | 安裝方式 | `offline-first`，clone 後即可離線安裝 | 需要 `curl \| bash` 執行遠端腳本，依賴 npm / Python 外部下載 |
+  | 支援的 AI 模型 | `claude-only`，只支援 Claude | 多模型設計（Nous Portal、OpenRouter、OpenAI、z.ai、MiniMax 等），且以非 Claude 模型為主 |
+  | 自動化耦合度 | 避免高耦合 hooks/memory 自動化 | 核心賣點正是 learning loop、skill 自動產生、跨 session 記憶、用戶建模 |
+  | 功能規模 | 精簡可維護，避免全家桶 | 完整 agent 平台（TUI、cron 排程、Telegram/Discord/Slack 整合、Docker/SSH/Modal 多後端） |
+  | 維護成本 | 低耦合，容易維護 | 獨立 runtime，需額外維護並追蹤上游更新 |
+
+- 不整合的核心原因：hermes-agent 本身是一個獨立的 AI agent 執行環境，定位與 TeamAgent（Claude Code 輔助套件平台）完全不同，強行整合會破壞 TeamAgent 的設計簡潔性，且直接違反 `offline-first` 與 `claude-only` 兩大前提。
+
+- 有參考價值但不直接採用的概念：
+  - **Skills / 程序性知識沉澱**：hermes-agent 的 skill 系統（把常用操作封裝成可召喚的腳本）與 TeamAgent 的 command 設計有相似之處，這個方向在 v1 commands 設計時已隱含參考。
+  - **Context files**：hermes-agent 的 `AGENTS.md` / 專案 context 概念與 TeamAgent 的 TEAMAGENT.md 相符，思路一致但各自獨立落地。
+
 ## 目前版本的判斷
 
 TeamAgent 不是這五套的鏡像集成，而是：
